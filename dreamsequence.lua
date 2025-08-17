@@ -1335,6 +1335,8 @@ function init()
   seq_pattern_position = {}
   seq_duration = {}
   active_seq_pattern = {}
+  -- Round-robin state for Pool L/R when polyphony == 1: indexed by [seq_no][pattern][step]
+  seq_rr_index = {}
   seq_pattern_q = {}
   selected_seq_no = 1 -- unlike chord, selected is not always the same as *active*
   pattern_copy_performed = {} -- also used for chord which always uses index 1
@@ -1349,6 +1351,7 @@ function init()
     seq_pattern[seq_no] = {}
     seq_pattern_length[seq_no] = {}
     seq_pattern_position[seq_no] = {}
+    seq_rr_index[seq_no] = {}
     pattern_copy_performed[seq_no] = false
     pattern_keys[seq_no] = {}
     seq_pattern_q[seq_no] = false
@@ -1357,10 +1360,12 @@ function init()
     for pattern = 1, max_seq_patterns do
       seq_pattern[seq_no][pattern] = {}
       seq_pattern_length[seq_no][pattern] = 8
+      seq_rr_index[seq_no][pattern] = {}
       pattern_keys[seq_no][pattern] = false
 
       for step = 1, max_seq_pattern_length do
         seq_pattern[seq_no][pattern][step] = {}
+        seq_rr_index[seq_no][pattern][step] = 0
         for col = 1, max_seq_cols do
           seq_pattern[seq_no][pattern][step][col] = 0
         end
@@ -4188,27 +4193,69 @@ function advance_seq_pattern(seq_no)
     
       
     elseif priority == 2 then -- poly L-R
-      local count = 0
-      for x = 1, max_seq_cols do
-        if row[x] == 1 then
-          local note = transform(x, octave) + 36
+      if polyphony == 1 then
+        -- Round-robin single note through enabled columns left-to-right
+        local ordered = {}
+        for x = 1, max_seq_cols do
+          if row[x] == 1 then
+            table.insert(ordered, x)
+          end
+        end
+        local note_qty = #ordered
+        if note_qty > 0 then
+          local pattern_no = active_seq_pattern[seq_no]
+          local step_no = seq_pattern_position[seq_no]
+          local rr = (seq_rr_index[seq_no][pattern_no][step_no] or 0) + 1
+          rr = util.wrap(rr, 1, note_qty)
+          seq_rr_index[seq_no][pattern_no][step_no] = rr
+          local col = ordered[rr]
+          local note = transform(col, octave) + 36
           to_player(player, note, dynamics, seq_duration[seq_no], channel)
-          count = count + 1
-          if count == polyphony then 
-            break
+        end
+      else
+        local count = 0
+        for x = 1, max_seq_cols do
+          if row[x] == 1 then
+            local note = transform(x, octave) + 36
+            to_player(player, note, dynamics, seq_duration[seq_no], channel)
+            count = count + 1
+            if count == polyphony then 
+              break
+            end
           end
         end
       end
         
     elseif priority == 3 then -- poly R-L
-      local count = 0
-      for x = max_seq_cols, 1, -1 do
-        if row[x] == 1 then 
-          local note = transform(x, octave) + 36
+      if polyphony == 1 then
+        -- Round-robin single note through enabled columns right-to-left
+        local ordered = {}
+        for x = max_seq_cols, 1, -1 do
+          if row[x] == 1 then
+            table.insert(ordered, x)
+          end
+        end
+        local note_qty = #ordered
+        if note_qty > 0 then
+          local pattern_no = active_seq_pattern[seq_no]
+          local step_no = seq_pattern_position[seq_no]
+          local rr = (seq_rr_index[seq_no][pattern_no][step_no] or 0) + 1
+          rr = util.wrap(rr, 1, note_qty)
+          seq_rr_index[seq_no][pattern_no][step_no] = rr
+          local col = ordered[rr]
+          local note = transform(col, octave) + 36
           to_player(player, note, dynamics, seq_duration[seq_no], channel)
-          count = count + 1
-          if count == polyphony then 
-            break
+        end
+      else
+        local count = 0
+        for x = max_seq_cols, 1, -1 do
+          if row[x] == 1 then 
+            local note = transform(x, octave) + 36
+            to_player(player, note, dynamics, seq_duration[seq_no], channel)
+            count = count + 1
+            if count == polyphony then 
+              break
+            end
           end
         end
       end
