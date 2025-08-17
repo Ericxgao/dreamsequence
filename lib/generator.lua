@@ -269,6 +269,44 @@ function chord_generator(mode)
   -- chord_generator index 1 is reserved for Randomize, otherwise fire the selected algo. Non-local for rerolls.
     chord_algo = params:get("chord_generator") == 1 and math.random(2,#chord_algos["name"]) or params:get("chord_generator")
     load(chord_algos["func"][chord_algo])
+    -- optional: assign random chord colors after the pattern is built
+    local color_mode = params:string("chord_color_randomize") -- Off | Mode | Recommended | All
+    if color_mode ~= "Off" then
+      for step = 1, chord_pattern_length[active_chord_pattern] do
+        local x = chord_pattern[active_chord_pattern][step]
+        if x ~= 0 then
+          -- set editor context to reuse menu builders
+          editing_chord_scale = params:get("scale")
+          editing_chord_pattern = active_chord_pattern
+          editing_chord_x = util.wrap(x, 1, 7)
+          editing_chord_y = step
+          editing_chord_root = theory.chord_triad_intervals[editing_chord_scale][editing_chord_x][1]
+
+          -- build menu per scope and pick a random entry
+          params:set("chord_menu_scope", param_option_to_index("chord_menu_scope", color_mode))
+          gen_chord_menus()
+          if #chord_menu_names > 0 then
+            chord_menu_index = math.random(1, #chord_menu_names)
+            local name = chord_menu_names[chord_menu_index]
+            local chords = theory.chords
+            local custom = theory.custom_chords[editing_chord_scale][editing_chord_pattern][editing_chord_x]
+            local root = editing_chord_root
+            local intervals = {}
+            for c = 1, #chords do
+              if name == (chords[c].short_name or "") then
+                local c_int = chords[c].intervals
+                for i = 1, #c_int do intervals[i] = c_int[i] + root end
+                custom[editing_chord_y] = {intervals = intervals, name = name, dash_name_1 = chords[c].dash_name_1, dash_name_2 = chords[c].dash_name_2}
+                break
+              end
+            end
+          end
+        end
+      end
+      -- restore scope to Mode after randomization to avoid surprising the user
+      params:set("chord_menu_scope", 1)
+      preload_chord()
+    end
   end
 end 
 ---------- end of chord_generator --------------

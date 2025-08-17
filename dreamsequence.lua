@@ -557,7 +557,7 @@ function init()
   ------------------
   -- CHORD PARAMS --
   ------------------
-  params:add_group("chord", "CHORD", 18)
+  params:add_group("chord", "CHORD", 20)
 
   nb:add_param("chord_voice_raw", "Voice raw")
   params:hide("chord_voice_raw")
@@ -605,6 +605,15 @@ function init()
   )
   
   params:add_number("chord_inversion", "Inversion", 0, 16, 0) -- todo negative inversion
+
+  -- show only in-mode chords, recommended colors, or all chord colors in the chord menu
+  params:add_option("chord_menu_scope", "Chord menu", {"Mode", "Recommended", "All"}, 1)
+  params:set_action("chord_menu_scope", function()
+    if screen_view_name == "chord_editor" then gen_chord_menus() end
+  end)
+
+  -- when randomizing chords, optionally assign random chord colors per step
+  params:add_option("chord_color_randomize", "C-gen colors", {"Off", "Mode", "Recommended", "All"}, 1)
 
   params:add_option("chord_style", "Strum", {"Off", "Low-high", "High-low"}, 1)
   
@@ -4918,7 +4927,44 @@ end
 -- todo p0 needs to be called on mode param change, too (events)
 -- or we need to lock in scales upon entering menu (prob better)
 function gen_chord_menus()
-  chord_menu_names = theory.lookup_scales[theory.base_scales[params:get("scale")]].chord_names[util.wrap(editing_chord_x, 1, 7)]
+  local degree = util.wrap(editing_chord_x, 1, 7)
+  local mode_index = theory.base_scales[params:get("scale")]
+  local scope = params:string("chord_menu_scope") -- "Mode" or "All"
+  if scope == "All" then
+    -- expose all chord short names regardless of mode; keep them unique
+    local set = {}
+    local names = {}
+    for i = 1, #theory.chords do
+      local name = theory.chords[i].short_name
+      name = name == nil and "" or name
+      if set[name] ~= true then
+        table.insert(names, name)
+        set[name] = true
+      end
+    end
+    table.sort(names, function(a,b) return (a or "") < (b or "") end)
+    chord_menu_names = names
+  elseif scope == "Recommended" then
+    -- in-mode chords + a curated set of common, stable colors/subs
+    local base = theory.lookup_scales[mode_index].chord_names[degree]
+    local set = {}
+    local names = {}
+    -- seed with in-mode
+    for i = 1, #base do set[base[i]] = true; table.insert(names, base[i]) end
+    -- curated extras that generally work as color/subs over many degrees
+    local curated = {
+      "sus2","sus4","6","6∕9","add9","add2","add4",
+      "maj7","maj9","maj7#11","m7","m9","m11","7","9","11","13",
+      "7♭9","7#9","7#11","7♭13","ø7","ø9","+","+7","+maj7"
+    }
+    for i = 1, #curated do
+      local n = curated[i]
+      if set[n] ~= true then set[n] = true; table.insert(names, n) end
+    end
+    chord_menu_names = names
+  else
+    chord_menu_names = theory.lookup_scales[mode_index].chord_names[degree]
+  end
 end
 
 
