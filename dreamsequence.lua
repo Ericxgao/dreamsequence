@@ -4949,18 +4949,26 @@ function gen_chord_menus()
     local base = theory.lookup_scales[mode_index].chord_names[degree]
     local set = {}
     local names = {}
+    local valid = {}
+    for i = 1, #theory.chords do valid[theory.chords[i].short_name or ""] = true end
     -- seed with in-mode
     for i = 1, #base do set[base[i]] = true; table.insert(names, base[i]) end
     -- curated extras that generally work as color/subs over many degrees
     local curated = {
-      "sus2","sus4","6","6∕9","add9","add2","add4",
-      "maj7","maj9","maj7#11","m7","m9","m11","7","9","11","13",
-      "7♭9","7#9","7#11","7♭13","ø7","ø9","+","+7","+maj7"
+      "sus2","sus4","add2","add4","add9",
+      "6","6∕9","m6","m6∕9",
+      "maj7","maj9","maj11","maj13","maj7#11",
+      "m7","m9","m11","m13",
+      "7","9","11","13",
+      "7♭9","7#9","7#11","7♭13",
+      "ø7","ø9",
+      "+","+7","+maj7"
     }
     for i = 1, #curated do
       local n = curated[i]
-      if set[n] ~= true then set[n] = true; table.insert(names, n) end
+      if valid[n] and set[n] ~= true then set[n] = true; table.insert(names, n) end
     end
+    table.sort(names, function(a,b) return (a or "") < (b or "") end)
     chord_menu_names = names
   else
     chord_menu_names = theory.lookup_scales[mode_index].chord_names[degree]
