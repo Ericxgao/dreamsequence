@@ -134,6 +134,27 @@ theory.chords = {
   {name = "Diminished", short_name = "°", dash_name_1 = "°", alt_names = {"Dim"}, intervals = {0, 3, 6}}, -- superscript dim symbol in norns.ttf
   {name = "Diminished 7", short_name = "°7", dash_name_1 = "°7", alt_names = {"Dim7"}, intervals = {0, 3, 6, 9}},
   {name = "Half Diminished 7", short_name = "ø7", dash_name_1 = "ø7", alt_names = {"Min7b5"}, intervals = {0, 3, 6, 10}}, -- superscript half-dim symbol in norns.ttf
+  
+  -- additional color/altered chords
+  {name = "Add 2", short_name = "add2", dash_name_1 = "", dash_name_2 = "add2", intervals = {0, 2, 4, 7}},
+  {name = "Add 4", short_name = "add4", dash_name_1 = "", dash_name_2 = "add4", intervals = {0, 4, 5, 7}},
+  {name = "Minor add 11", short_name = "m(add11)", dash_name_1 = "m", dash_name_2 = "add11", intervals = {0, 3, 7, 17}},
+
+  {name = "Major 7 #11", short_name = "maj7#11", dash_name_1 = "M7", dash_name_2 = "#11", intervals = {0, 4, 7, 11, 18}},
+  {name = "Major 9 #11", short_name = "maj9#11", dash_name_1 = "M9", dash_name_2 = "#11", intervals = {0, 4, 7, 11, 14, 18}},
+
+  {name = "Dominant 7 b9", short_name = "7♭9", dash_name_1 = "7", dash_name_2 = "♭9", intervals = {0, 4, 7, 10, 13}},
+  {name = "Dominant 7 #9", short_name = "7#9", dash_name_1 = "7", dash_name_2 = "#9", intervals = {0, 4, 7, 10, 15}},
+  {name = "Dominant 7 b5", short_name = "7♭5", dash_name_1 = "7", dash_name_2 = "♭5", intervals = {0, 4, 6, 10}},
+  {name = "Dominant 7 #5", short_name = "7#5", dash_name_1 = "7", dash_name_2 = "#5", intervals = {0, 4, 8, 10}},
+  {name = "Dominant 7 #11", short_name = "7#11", dash_name_1 = "7", dash_name_2 = "#11", intervals = {0, 4, 7, 10, 18}},
+  {name = "Dominant 7 b13", short_name = "7♭13", dash_name_1 = "7", dash_name_2 = "♭13", intervals = {0, 4, 7, 10, 20}},
+
+  {name = "Minor Major 9", short_name = "m(M9)", dash_name_1 = "m", dash_name_2 = "M9", intervals = {0, 3, 7, 11, 14}},
+  {name = "Half Diminished 9", short_name = "ø9", dash_name_1 = "ø", dash_name_2 = "9", alt_names = {"m7♭5(9)"}, intervals = {0, 3, 6, 10, 14}},
+
+  {name = "Quartal (3)", short_name = "Q3", dash_name_1 = "Q", dash_name_2 = "3", intervals = {0, 5, 10}},
+  {name = "Quartal (4)", short_name = "Q4", dash_name_1 = "Q", dash_name_2 = "4", intervals = {0, 5, 10, 15}},
 }
 -- Base data from https://github.com/fredericcormier/WesternMusicElements, extended by @dstroud
 
