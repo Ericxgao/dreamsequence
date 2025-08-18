@@ -22,8 +22,6 @@ function generator()
   -- not really the best option but this is what the OG algos were built around
   set_param_string("seq_start_on_"..selected_seq_no, "Loop")
   set_param_string("seq_reset_on_"..selected_seq_no, "Measure")
-
-  params:set("seq_note_map_"..selected_seq_no, math.random(1, 2))
   params:set("chord_div_index", 15)
   params:set("chord_duration_index", params:get("chord_div_index"))
 
@@ -333,7 +331,7 @@ function seq_generator(mode)
   -- end
     
   -- 50% chance of the seq note map including 7th notes
-  local seq_note_map = math.random(1, 2) --percent_chance(50) and 1 or 2
+  local seq_note_map = math.random(1, 2) -- kept for backward compat, but no longer applied to params
 
   -- Commonly-used random values
 
@@ -366,7 +364,6 @@ function seq_generator(mode)
     -- params:set("seq_duration_index_1", div)
     -- Duration from min of the seq_div to +4 seq_div, min of 1/16T because 1/32 is a bit too quick for PolyPerc in most cases
     params:set("seq_duration_index_"..selected_seq_no, math.max(math.random(params:get("seq_div_index_1"), params:get("seq_div_index_1") + 4), 5))
-    params:set("seq_note_map_"..selected_seq_no, seq_note_map)
     -- not really the best option but this is what the OG algos were built around. todo revisit this as they may have changed
     set_param_string("seq_start_on_"..selected_seq_no, "Loop")
     set_param_string("seq_reset_on_"..selected_seq_no, "Measure")

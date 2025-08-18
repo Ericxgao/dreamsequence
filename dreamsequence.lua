@@ -1652,8 +1652,91 @@ function init()
   -- Some actions need to be added post-bang.
   params:set_action("arranger", function(val) update_arranger_state(val) end)
 
+  -- track previous scale to support chord color remapping on scale change
+  prev_scale_index = params:get("scale")
+
   params:set_action("scale", 
     function()
+      local old_scale = prev_scale_index
+      local new_scale = params:get("scale")
+
+      -- Remap active pattern chord colors when scale changes (not on key changes)
+      -- Same short name when available in new mode; otherwise pick random from Mode pool
+      local function remap_active_pattern_chord_colors(old_s, new_s)
+        if not old_s or not new_s or old_s == new_s then return end
+        local pattern = active_chord_pattern
+        if not pattern then return end
+
+        local max_steps = chord_pattern_length[pattern] or 0
+        local new_mode_lookup_idx = theory.base_scales[new_s]
+        if not new_mode_lookup_idx then return end
+
+        for step = 1, max_steps do
+          local x = chord_pattern[pattern][step]
+          if x ~= 0 then
+            local degree = util.wrap(x, 1, 7)
+            -- source custom chord from old scale
+            local old_custom = theory.custom_chords[old_s]
+              and theory.custom_chords[old_s][pattern]
+              and theory.custom_chords[old_s][pattern][x]
+              and theory.custom_chords[old_s][pattern][x][step]
+
+            if old_custom then
+              local old_name = old_custom.name
+
+              -- ensure destination tables exist
+              theory.custom_chords[new_s] = theory.custom_chords[new_s] or {}
+              theory.custom_chords[new_s][pattern] = theory.custom_chords[new_s][pattern] or {}
+              theory.custom_chords[new_s][pattern][x] = theory.custom_chords[new_s][pattern][x] or {}
+
+              -- choose target short_name
+              local target_name = nil
+              if old_name and old_name ~= "Custom" then
+                local base_names = theory.lookup_scales[new_mode_lookup_idx].chord_names[degree] or {}
+                if tab.key(base_names, old_name) ~= nil then
+                  target_name = old_name
+                end
+              end
+
+              -- if same short name not available, pick random from Mode pool for this degree
+              if not target_name then
+                local pool = theory.lookup_scales[new_mode_lookup_idx].chord_names[degree] or {}
+                if #pool > 0 then
+                  target_name = pool[math.random(1, #pool)]
+                end
+              end
+
+              if target_name then
+                -- compute root for new scale/degree and build absolute intervals
+                local root = theory.chord_triad_intervals[new_s][degree][1]
+                local dash_name_1, dash_name_2 = nil, nil
+                local intervals = {}
+                for c = 1, #theory.chords do
+                  if target_name == (theory.chords[c].short_name or "") then
+                    dash_name_1 = theory.chords[c].dash_name_1 or nil
+                    dash_name_2 = theory.chords[c].dash_name_2 or nil
+                    local c_int = theory.chords[c].intervals
+                    for i = 1, #c_int do intervals[i] = c_int[i] + root end
+                    break
+                  end
+                end
+
+                if #intervals > 0 then
+                  theory.custom_chords[new_s][pattern][x][step] = {
+                    intervals = intervals,
+                    name = target_name,
+                    dash_name_1 = dash_name_1,
+                    dash_name_2 = dash_name_2,
+                  }
+                end
+              end
+            end
+          end
+        end
+      end
+
+      remap_active_pattern_chord_colors(old_scale, new_scale)
+
       build_scale()
       if transport_state == "stopped" then
         preload_chord()
@@ -1661,6 +1744,9 @@ function init()
         update_chord(current_chord_x)
         gen_chord_readout()
       end
+
+      -- update previous scale tracker
+      prev_scale_index = new_scale
     end
   )
 

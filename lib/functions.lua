@@ -198,35 +198,30 @@ end
 -- "Transposes" pattern by shifting left or right
 function transpose_pattern(view, offset)
   if view == "Chord" then
-    -- -- shift 1 degree:
-    -- for y = 1, max_chord_pattern_length do
-    --   if chord_pattern[active_chord_pattern][y] ~= 0 then
-    --     chord_pattern[active_chord_pattern][y] = util.wrap(chord_pattern[active_chord_pattern][y] + offset, 1, 14)
-    --   end
-    -- end
-
-    -- shift 7 degrees/octave
-    offset = offset * 7
-    -- local offset_wrapped = util.wrap(chord_pattern[active_chord_pattern][y] + offset, 1, 14)
+    -- shift by 1 degree per step horizontally
     for y = 1, max_chord_pattern_length do
-      if chord_pattern[active_chord_pattern][y] ~= 0 then
-        chord_pattern[active_chord_pattern][y] = util.wrap(chord_pattern[active_chord_pattern][y] + offset, 1, 14)
+      local val = chord_pattern[active_chord_pattern][y]
+      if val ~= 0 then
+        chord_pattern[active_chord_pattern][y] = util.wrap(val + offset, 1, 14)
       end
     end
 
-    -- shift custom_chords for all scales
+    -- rotate custom_chords columns (degrees) for all scales to follow the shift
     for scale = 1, #dreamsequence.scales do
-      local custom = theory.custom_chords[scale] -- omit this bit for writing back to table: [active_chord_pattern]
+      local custom = theory.custom_chords[scale]
       custom[active_chord_pattern] = rotate_tab_values(custom[active_chord_pattern], offset)
 
-      -- adjust intervals
+      -- adjust absolute intervals if we wrapped across the octave boundary (degree 1↔14)
       for x = 1, 14 do
-        local offset_semitones = util.wrap(x + offset, 1, 14) < x and 12 or -12
+        local dest_x = util.wrap(x + offset, 1, 14)
+        local offset_semitones = dest_x < x and 12 or dest_x > x and -12 or 0
         local c = custom[active_chord_pattern][x]
-        for y = 1, 16 do
-          if c[y] then
-            for i = 1, #c[y].intervals do
-              c[y]["intervals"][i] = c[y]["intervals"][i] + offset_semitones
+        if offset_semitones ~= 0 then
+          for y = 1, 16 do
+            if c[y] then
+              for i = 1, #c[y].intervals do
+                c[y]["intervals"][i] = c[y]["intervals"][i] + offset_semitones
+              end
             end
           end
         end
